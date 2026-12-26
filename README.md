@@ -27,6 +27,17 @@ $ ./ubuntu/focal/4.4.2-gcc-mpich-x86.sh
 | Operational System | WRF Version | WPS Version | Compilers | MPI | Script |
 |-|-|-|-|-|-|
 | Ubuntu Focal (20.04 LTS) | v4.4.2 | v4.4 | gcc v9.4.0  | mpich v4.1.1 | [ubuntu/focal/4.4.2-gcc-mpich-x86.sh](./ubuntu/focal/4.4.2-gcc-mpich-x86.sh) |
+| Ubuntu Focal (20.04 LTS), AMD Milan (`-march=znver3`) | v4.4.2 | v4.4 | gcc v11.5.0 | mpich v4.1.1 | [ubuntu/focal/4.4.2-gcc11-mpich-znver3.sh](./ubuntu/focal/4.4.2-gcc11-mpich-znver3.sh) |
+
+The Milan recipe builds the tarball the GCP clusters download:
+
+- it installs under `/shared`, the path the cluster mounts, and refuses to run if `/shared/wrf` or `/shared/wps` already exists;
+- it writes the tarball to `$OUTPUT_TARBALL` (default `~/wrf-wps-binary-ubuntu-focal-gcp-znver3-milan-mpich4.tar.gz`);
+- `JOBS` sets the parallel build jobs (default: `nproc`).
+
+```shell
+$ JOBS=16 ./ubuntu/focal/4.4.2-gcc11-mpich-znver3.sh
+```
 
 ## Submiting a new installer
 
