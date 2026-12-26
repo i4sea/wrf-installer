@@ -27,6 +27,7 @@ $ ./ubuntu/focal/4.4.2-gcc-mpich-x86.sh
 | Operational System | WRF Version | WPS Version | Compilers | MPI | Script |
 |-|-|-|-|-|-|
 | Ubuntu Focal (20.04 LTS) | v4.4.2 | v4.4 | gcc v9.4.0  | mpich v4.1.1 | [ubuntu/focal/4.4.2-gcc-mpich-x86.sh](./ubuntu/focal/4.4.2-gcc-mpich-x86.sh) |
+| Ubuntu Focal (20.04 LTS), AMD Milan (`-march=znver3`) | v4.4.2 | v4.4 | gcc v11.5.0 | mpich v4.1.1 | [ubuntu/focal/4.4.2-gcc11-mpich-znver3.sh](./ubuntu/focal/4.4.2-gcc11-mpich-znver3.sh) |
 
 ## Submiting a new installer
 
