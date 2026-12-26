@@ -18,11 +18,13 @@
 #
 # WRF 4.4.2 + WPS 4.4 tuned for AMD Milan (GCP c2d). Same library versions
 # and MPICH 4.1.1 as 4.4.2-gcc-mpich-x86.sh; differences:
-#   - gcc/gfortran 11 (ubuntu-toolchain-r PPA), the first focal compiler
-#     that knows -march=znver3;
+#   - gcc/gfortran 11.5 (ubuntu-toolchain-r PPA), the compiler of the first
+#     Milan build (focal's own gcc-10 also accepts -march=znver3);
 #   - WRF compiled with -O3 -funroll-loops -ftree-vectorize -march=znver3;
 #   - WPS keeps the default -O and no -march, because it runs on the
-#     cluster's Intel login node.
+#     cluster's Intel login node. geogrid/metgrid still link WRF's I/O
+#     libraries, so they carry some znver3 (AVX2) code; the login runs it,
+#     and the build has no AVX-512 or AMD-only instructions.
 # Installs under /shared, the path the cluster mounts, and packs
 # /shared/{library,wrf,wps} into $OUTPUT_TARBALL.
 #
@@ -34,7 +36,7 @@ BASE_INSTALL_DIR=/shared;
 WRF_INSTALL_DIR=$BASE_INSTALL_DIR/wrf;
 WPS_INSTALL_DIR=$BASE_INSTALL_DIR/wps;
 LIB_INSTALL_DIR=$BASE_INSTALL_DIR/library;
-OUTPUT_TARBALL=${OUTPUT_TARBALL:-$HOME/wrf-wps-binary-ubuntu-focal-gcp-znver3-milan.tar.gz};
+OUTPUT_TARBALL=${OUTPUT_TARBALL:-$HOME/wrf-wps-binary-ubuntu-focal-gcp-znver3-milan-mpich4.tar.gz};
 JOBS=${JOBS:-$(nproc)};
 
 WRF_FCOPTIM="-O3 -funroll-loops -ftree-vectorize -march=znver3 -fallow-argument-mismatch -fallow-invalid-boz";
@@ -205,6 +207,8 @@ install_wrf() {
     ./clean;
     printf '34\n1\n' | ./configure;
     sed -i "s|^FCOPTIM\s*=.*|FCOPTIM         =       $WRF_FCOPTIM|" configure.wrf;
+    grep -q -- '^FCOPTIM.*-march=znver3' configure.wrf \
+        || { echo "FCOPTIM was not set in configure.wrf"; return 1; };
     grep -E '^(SFC|SCC|FCOPTIM|CFLAGS_LOCAL|FCBASEOPTS_NO_G)\s*=' configure.wrf;
     ./compile -j "$JOBS" em_real 2>&1 | tee compile.log;
 
@@ -242,7 +246,18 @@ delete_temporary_folder() {
     rm -rf "$TMP_BUILD_DIR";
 }
 
+check_clean_install_dir() {
+    # mv into an existing wrf/ or wps/ nests the new tree and compiles the old one.
+    for dir in $WRF_INSTALL_DIR $WPS_INSTALL_DIR; do
+        if [ -e "$dir" ]; then
+            echo "$dir already exists: remove it before building.";
+            return 1;
+        fi;
+    done;
+}
+
 main() {
+    check_clean_install_dir;
     enter_temporary_download_folder;
 
     # Plain sequence, not an && chain: set -e does not apply inside
